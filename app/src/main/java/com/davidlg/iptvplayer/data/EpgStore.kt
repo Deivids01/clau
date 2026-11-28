@@ -130,7 +130,10 @@ object EpgStore {
     fun now(c: Channel): Program? {
         val id = idFor(c) ?: return null
         val t = System.currentTimeMillis()
-        return programs[id]?.firstOrNull { t >= it.start && t < (if (it.stop > 0) it.stop else it.start + 3600_000L) }
+        return programs[id]?.firstOrNull { pr ->
+            val end = if (pr.stop > 0) pr.stop else pr.start + 3_600_000L
+            t >= pr.start && end > t
+        }
     }
 
     fun next(c: Channel): Program? {
