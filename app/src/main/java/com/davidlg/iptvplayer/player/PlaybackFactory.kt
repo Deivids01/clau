@@ -49,7 +49,7 @@ object PlaybackFactory {
      * Crea el reproductor aplicando los ajustes reales del perfil (playbackPrefs):
      * decoder (hw | hwplus | sw), passthrough (on | off), matchFps (on | off), bufferMs, ua.
      */
-    fun newPlayer(ctx: Context, pp: JsonKv = JsonKv()): ExoPlayer {
+    fun newPlayer(ctx: Context, pp: JsonKv = JsonKv(), effects: Boolean = true): ExoPlayer {
         val bufMs = pp.int("bufferMs", 3000).coerceIn(500, 30_000)
         val load = DefaultLoadControl.Builder()
             .setBufferDurationsMs(maxOf(15_000, bufMs * 2), maxOf(50_000, bufMs * 4), maxOf(1_500, bufMs / 2), bufMs)
@@ -66,6 +66,11 @@ object PlaybackFactory {
         // Igualar velocidad de fotogramas: el TV cambia a 24/25/30/50/60 Hz según el stream (Surface.setFrameRate).
         p.videoChangeFrameRateStrategy =
             if (pp.str("matchFps", "on") == "on") C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
+        // Nitidez GPU (Ajustes > Reproductor > Vídeo): suave / media / fuerte.
+        val amount = when (pp.str("sharp", "off")) { "low" -> 0.3f; "mid" -> 0.6f; "high" -> 1.0f; else -> 0f }
+        if (effects && amount > 0f) {
+            try { p.setVideoEffects(listOf(SharpenEffect(amount))) } catch (_: Exception) {}
+        }
         return p
     }
 

@@ -40,7 +40,7 @@ fun PreviewPlayer(vm: MainViewModel, channel: Channel?, modifier: Modifier = Mod
     val vs by vm.vodSettings.collectAsState()
     val enabled = vs.str("preview", "on") == "on" && vm.screen != Screen.Player
     val player = remember {
-        PlaybackFactory.newPlayer(ctx, pp).apply {
+        PlaybackFactory.newPlayer(ctx, pp, false).apply {
             trackSelectionParameters = trackSelectionParameters.buildUpon().setMaxVideoSize(1280, 720).build()
             playWhenReady = true
         }

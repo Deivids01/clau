@@ -144,6 +144,13 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit) {
     fun say(t: String) { toast = t }
     LaunchedEffect(toast) { if (toast.isNotEmpty()) { delay(3800); toast = "" } }
     LaunchedEffect(Unit) { delay(60); runCatching { catFr[0].requestFocus() } }
+    // Al abrir/cerrar el formulario de lista, el foco entra a su primera fila (si no, Compose lo manda al menú).
+    var formSeen by remember { mutableStateOf(false) }
+    LaunchedEffect(form != null) {
+        if (!formSeen) { formSeen = true; return@LaunchedEffect }
+        delay(100); zoneRight = true; lastRow = if (form != null) 1 else 0
+        runCatching { fr(lastRow).requestFocus() }
+    }
     LaunchedEffect(dlg == null) {
         if (dlg == null) { delay(60); runCatching { if (zoneRight) fr(lastRow).requestFocus() else catFr[sec.ordinal].requestFocus() } }
     }
@@ -257,12 +264,10 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit) {
                     SR.Hdr("Decodificador y vídeo (motor)"),
                     pref(false, "decoder", "Decodificador", "Hardware usa el chip del dispositivo. Hardware+ añade decodificadores extra si existen. Software usa la CPU (más compatible, más consumo). Se aplica al abrir un canal.", listOf("hw" to "Hardware (HW)", "hwplus" to "Hardware+ (con extensiones)", "sw" to "Software"), "hw"),
                     pref(false, "matchFps", "Igualar velocidad de fotogramas", "Cambia la frecuencia de la pantalla a los FPS del vídeo (24/25/30/50/60 Hz) para evitar tirones. Depende de que la TV lo permita.", OnOff, "on"),
-                    pref(false, "aiScale", "Escalado con IA", "Requiere el motor mpv con shaders (aún no incluido en esta versión).", listOf("off" to "Apagado", "bal" to "Balanceado (próximamente)", "ultra" to "Ultra · nitidez (próximamente)"), "off"),
-                    pref(false, "interp", "Suavizado de movimiento", "La interpolación de fotogramas no se aplica por software en directo; usa la de tu TV.", listOf("off" to "Apagado", "low" to "Bajo (próximamente)", "high" to "Alto (próximamente)"), "off"),
+                    pref(false, "sharp", "Nitidez de imagen (GPU)", "Realza bordes y detalle con un shader en la GPU. No es IA: mejora el escalado de 720p/1080p. En TVs lentas puede restar fluidez.", listOf("off" to "Apagado", "low" to "Suave", "mid" to "Media", "high" to "Fuerte"), "off"),
                     SR.Hdr("Sonido"),
                     pref(false, "atmos", "Dolby Atmos / Audio espacial", "Automático usa Atmos (E-AC3 JOC) si el equipo lo admite; Desactivado prefiere AC3/E-AC3 5.1 o AAC.", listOf("auto" to "Automático", "off" to "Desactivado"), "auto"),
                     pref(false, "passthrough", "Salida Passthrough (HDMI eARC)", "Envía el audio sin decodificar (Dolby/DTS) a la barra de sonido o receptor. Se aplica al abrir un canal.", OnOff, "off"),
-                    pick("Sincronización de audio", "Retardo en milisegundos. Se guarda ya; su aplicación real llega con el motor mpv.", (-500..500 step 50).map { it.toString() to (if (it == 0) "Sin retardo" else "$it ms") }, pp.int("audioDelay", 0).toString()) { vm.putPlaybackPref("audioDelay", it.toInt()) },
                     SR.Hdr("Red y caché"),
                     pick("Tamaño del búfer", "Milisegundos de precarga: más alto = menos cortes en redes inestables, pero zapping algo más lento.", listOf(1000, 2000, 3000, 5000, 8000, 12000, 20000).map { it.toString() to "$it ms" }, pp.int("bufferMs", 3000).toString()) { vm.putPlaybackPref("bufferMs", it.toInt()) },
                     txt("User-Agent", "Déjalo vacío para usar el de la lista", pp.str("ua", "")) { vm.putPlaybackPref("ua", it.trim()) },
@@ -348,7 +353,7 @@ fun SettingsScreen(vm: MainViewModel, onClose: () -> Unit) {
                                     runCatching { fr(0).requestFocus() }.onFailure { runCatching { fr(1).requestFocus() } }; zoneRight = true; true
                                 } else false
                             }
-                            .dlClickable(shape, Color.Transparent, 0.dp, 1f, { f -> foc = f; if (f) { sec = s; zoneRight = false; form = null } }) { zoneRight = true; runCatching { fr(0).requestFocus() } }
+                            .dlClickable(shape, Color.Transparent, 0.dp, 1f, { f -> foc = f; if (f && dlg == null) { if (s != sec) form = null; sec = s; zoneRight = false } }) { zoneRight = true; runCatching { fr(0).requestFocus() } }
                             .background(if (foc) P.acc else if (sel) P.catSel else Color.Transparent),
                         contentAlignment = Alignment.CenterStart,
                     ) {
